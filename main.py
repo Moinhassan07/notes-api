@@ -22,8 +22,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-YOUR_NAME  = "Moinuddin Hassan"
-YOUR_EMAIL = "moinuddinhassan07@gmail.com"   # <-- CHANGE THIS TO YOUR REAL EMAIL
+YOUR_NAME = "Moinuddin Hassan"
+YOUR_EMAIL = "moinuddinhassan07@gmail.com"
+
+# ---------- Root ----------
+
+@app.get("/", tags=["Meta"])
+def root():
+    return {
+        "message": "Notes API is running successfully",
+        "docs": "/docs",
+        "about": "/about"
+    }
 
 # ---------- helpers ----------
 
@@ -35,8 +45,10 @@ def get_note_or_404(note_id: str, db: Session) -> Note:
 
 def assert_owner(note: Note, user_id: str):
     if note.owner_id != user_id:
-        raise HTTPException(status_code=403,
-            detail="You don't have permission to modify this note")
+        raise HTTPException(
+            status_code=403,
+            detail="You don't have permission to modify this note"
+        )
 
 def can_read(note: Note, user: User) -> bool:
     return note.owner_id == user.id or user in note.shared_with
@@ -46,8 +58,8 @@ def can_read(note: Note, user: User) -> bool:
 @app.post("/register", status_code=201, tags=["Auth"])
 def register(body: schemas.UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == body.email).first():
-        raise HTTPException(status_code=409,
-            detail="Email is already registered")
+        raise HTTPException(status_code=409, detail="Email is already registered")
+
     user = User(
         email=body.email,
         hashed_password=auth.hash_password(body.password)
@@ -62,24 +74,23 @@ def register(body: schemas.UserCreate, db: Session = Depends(get_db)):
 def login(body: schemas.LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if not user or not auth.verify_password(body.password, user.hashed_password):
-        raise HTTPException(status_code=401,
-            detail="Invalid email or password")
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
     return {"access_token": auth.create_token(user.id)}
 
 # ---------- 3. Get all notes (paginated, pinned first) ----------
 
 @app.get("/notes", response_model=list[schemas.NoteResponse], tags=["Notes"])
 def get_notes(
-    page: int  = Query(default=1,  ge=1),
+    page: int = Query(default=1, ge=1),
     limit: int = Query(default=10, ge=1, le=100),
     db: Session = Depends(get_db),
     user_id: str = Depends(auth.get_current_user_id)
 ):
     user = db.query(User).filter(User.id == user_id).first()
-    all_notes = list(user.notes) + [
-        n for n in user.shared_notes if n not in user.notes
-    ]
-    all_notes.sort(key=lambda n: (not n.is_pinned, n.updated_at))
+    all_notes = list(user.notes) + [n for n in user.shared_notes if n not in user.notes]
+    all_notes.sort(key=lambda n: (not n.is_pinned, n.updated_at), reverse=True)
+
     offset = (page - 1) * limit
     return all_notes[offset: offset + limit]
 
@@ -93,15 +104,15 @@ def get_note(
 ):
     note = get_note_or_404(note_id, db)
     user = db.query(User).filter(User.id == user_id).first()
+
     if not can_read(note, user):
-        raise HTTPException(status_code=403,
-            detail="You don't have access to this note")
+        raise HTTPException(status_code=403, detail="You don't have access to this note")
+
     return note
 
 # ---------- 5. Create note ----------
 
-@app.post("/notes", response_model=schemas.NoteResponse,
-          status_code=201, tags=["Notes"])
+@app.post("/notes", response_model=schemas.NoteResponse, status_code=201, tags=["Notes"])
 def create_note(
     body: schemas.NoteCreate,
     db: Session = Depends(get_db),
@@ -124,14 +135,17 @@ def update_note(
 ):
     note = get_note_or_404(note_id, db)
     assert_owner(note, user_id)
+
     if body.title is not None:
         if not body.title.strip():
             raise HTTPException(status_code=422, detail="Title cannot be empty")
         note.title = body.title.strip()
+
     if body.content is not None:
         if not body.content.strip():
             raise HTTPException(status_code=422, detail="Content cannot be empty")
         note.content = body.content.strip()
+
     note.updated_at = datetime.datetime.utcnow()
     db.commit()
     db.refresh(note)
@@ -161,15 +175,17 @@ def share_note(
 ):
     note = get_note_or_404(note_id, db)
     assert_owner(note, user_id)
+
     target = db.query(User).filter(User.email == body.share_with_email).first()
     if not target:
-        raise HTTPException(status_code=404,
-            detail="User with that email does not exist")
+        raise HTTPException(status_code=404, detail="User with that email does not exist")
+
     if target.id == user_id:
-        raise HTTPException(status_code=400,
-            detail="You cannot share a note with yourself")
+        raise HTTPException(status_code=400, detail="You cannot share a note with yourself")
+
     if target in note.shared_with:
         return {"message": "Note is already shared with this user"}
+
     note.shared_with.append(target)
     db.commit()
     return {"message": f"Note shared with {body.share_with_email}"}
@@ -187,21 +203,18 @@ def about():
     return {
         "name": YOUR_NAME,
         "email": YOUR_EMAIL,
-        "my features": {
+        "features": {
             "Note Pinning": (
                 "POST /notes/{id}/pin — Toggles pin on a note. "
-                "Pinned notes appear first in GET /notes. "
-                "Chosen because it mirrors Google Keep's core UX and "
-                "helps users prioritise important notes instantly."
+                "Pinned notes appear first in GET /notes."
             ),
             "Full-text Search": (
                 "GET /search?q=keyword — Searches title and content "
-                "across owned and shared notes. Chosen for productivity "
-                "when a user has many notes."
+                "across owned and shared notes."
             ),
             "Pagination": (
                 "GET /notes?page=1&limit=10 — Paginated note listing "
-                "with configurable page size. Chosen for scalability."
+                "with configurable page size."
             )
         }
     }
@@ -216,9 +229,11 @@ def pin_note(
 ):
     note = get_note_or_404(note_id, db)
     assert_owner(note, user_id)
+
     note.is_pinned = not note.is_pinned
     note.updated_at = datetime.datetime.utcnow()
     db.commit()
+
     return {
         "message": f"Note {'pinned' if note.is_pinned else 'unpinned'}",
         "is_pinned": note.is_pinned
@@ -233,9 +248,8 @@ def search_notes(
     user_id: str = Depends(auth.get_current_user_id)
 ):
     user = db.query(User).filter(User.id == user_id).first()
-    all_notes = list(user.notes) + [
-        n for n in user.shared_notes if n not in user.notes
-    ]
+    all_notes = list(user.notes) + [n for n in user.shared_notes if n not in user.notes]
+
     kw = q.lower().strip()
     return [
         n for n in all_notes
