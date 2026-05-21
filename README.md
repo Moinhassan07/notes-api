@@ -4,9 +4,13 @@ A FastAPI-based backend Notes API built for the **Fi Engineering Internship assi
 
 ## Live Links
 
-- Live App: https://notes-api-5mp1.onrender.com
-- API Docs: https://notes-api-5mp1.onrender.com/docs
-- GitHub Repo: https://github.com/Moinhassan07/notes-api
+- Live App: [https://notes-api-5mp1.onrender.com](https://notes-api-5mp1.onrender.com)
+- API Docs: [https://notes-api-5mp1.onrender.com/docs](https://notes-api-5mp1.onrender.com/docs)
+- GitHub Repo: [https://github.com/Moinhassan07/notes-api](https://github.com/Moinhassan07/notes-api)
+
+## Demo Video
+
+- [Watch the demo video on Google Drive](https://drive.google.com/file/d/1KvHL0I2sXShex8CzYmGhc0z_8i9G8Y7F/view?usp=sharing)
 
 ## Features
 
@@ -46,27 +50,27 @@ notes-api/
 ## API Endpoints
 
 ### Auth
-- `POST /auth/register`
-- `POST /auth/login`
+- `POST /register`
+- `POST /login`
 
 ### Notes
 - `GET /notes`
 - `POST /notes`
-- `GET /notes/{id}`
-- `PUT /notes/{id}`
-- `DELETE /notes/{id}`
+- `GET /notes/{note_id}`
+- `PUT /notes/{note_id}`
+- `DELETE /notes/{note_id}`
 
 ### Extra Features
-- `PATCH /notes/{id}/pin`
-- `POST /notes/{id}/share`
-- `GET /notes/search?q=keyword`
-- `GET /notes?page=1&limit=10`
+- `POST /notes/{note_id}/pin`
+- `POST /notes/{note_id}/share`
+- `GET /search?q=keyword`
 
 ## Sample cURL
 
 ### Register
+
 ```bash
-curl -X POST "https://notes-api-5mp1.onrender.com/auth/register" \
+curl -X POST "https://notes-api-5mp1.onrender.com/register" \
 -H "Content-Type: application/json" \
 -d '{
   "name": "Test User",
@@ -76,8 +80,9 @@ curl -X POST "https://notes-api-5mp1.onrender.com/auth/register" \
 ```
 
 ### Login
+
 ```bash
-curl -X POST "https://notes-api-5mp1.onrender.com/auth/login" \
+curl -X POST "https://notes-api-5mp1.onrender.com/login" \
 -H "Content-Type: application/json" \
 -d '{
   "email": "test@example.com",
@@ -86,6 +91,7 @@ curl -X POST "https://notes-api-5mp1.onrender.com/auth/login" \
 ```
 
 ### Create Note
+
 ```bash
 curl -X POST "https://notes-api-5mp1.onrender.com/notes" \
 -H "Authorization: Bearer YOUR_TOKEN" \
@@ -122,10 +128,6 @@ DATABASE_URL=sqlite:///./notes.db
 
 This project is deployed on Render and can be tested using the live API docs.
 
-## Demo Video
-
-Add your Loom or Google Drive demo video link here.
-
 ## Assignment Context
 
 This project was built as part of the Fi Engineering Internship assignment and submitted through the application form.
@@ -133,4 +135,4 @@ This project was built as part of the Fi Engineering Internship assignment and s
 ## Author
 
 Moinuddin Hassan  
-GitHub: https://github.com/Moinhassan07
+GitHub: [https://github.com/Moinhassan07](https://github.com/Moinhassan07)
